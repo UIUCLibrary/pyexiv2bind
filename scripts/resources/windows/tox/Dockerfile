@@ -52,10 +52,19 @@ FROM base_builder AS sample_files_downloader
 ARG SAMPLE_IMAGES_URL
 ENV EXPECTED_SHA256="0461f57db3806ca47d9063151eec4bc0720c66a83153dda04e230f838b64f063"
 ENV downloadPath="C:/sampledata/"
-RUN if (-not (Test-Path -Path ${env:downloadPath} -PathType Container)) {`
-        New-Item -Path ${env:downloadPath} -ItemType Directory -Force`
+RUN if (-not (Test-Path -Path "${env:downloadPath}" -PathType Container)) {`
+        New-Item -Path "${env:downloadPath}" -ItemType Directory -Force | Out-Null`
     }; `
-    Invoke-WebRequest -Uri ${env:SAMPLE_IMAGES_URL} -OutFile "${env:downloadPath}\sample_images.tar.gz"
+    Write-Host 'Downloading sample images' ;`
+    Invoke-WebRequest -Uri "${env:SAMPLE_IMAGES_URL}" -OutFile "${env:downloadPath}\sample_images.tar.gz"; `
+    Write-Host 'Downloading sample images - Done' ;`
+    Write-Host 'Verifying checksum...' ;`
+    $actualHash = (Get-FileHash -Path "${env:downloadPath}\sample_images.tar.gz" -Algorithm SHA256).Hash;`
+    if ("$actualHash" -ne "${Env:EXPECTED_SHA256}") {`
+        throw \"Checksum mismatch! Expected: $expectedHash, Actual: $actualHash\"`
+    };`
+    Write-Host 'Checksum verified successfully.'
+
 
 # ==============================================================================
 FROM base_builder AS conan_builder
