@@ -1364,7 +1364,7 @@ tox-uv = [
 [package.metadata.requires-dev]
 ci = [
     { name = "bandit" },
-    { name = "cmake", specifier = "<4.0" },
+    { name = "cmake" },
     { name = "conan", specifier = ">=2.0" },
     { name = "coverage" },
     { name = "flake8" },
@@ -1387,7 +1387,7 @@ ci = [
 ]
 cibuildwheel = [{ name = "cibuildwheel" }]
 conan = [
-    { name = "cmake", specifier = "<4.0" },
+    { name = "cmake" },
     { name = "conan", specifier = ">=2.0" },
 ]
 dev = [

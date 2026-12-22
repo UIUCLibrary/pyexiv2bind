@@ -4,7 +4,7 @@ requires = [
     "ninja",
     "pybind11>=2.13",
     "uiucprescon.build @ https://github.com/UIUCLibrary/uiucprescon_build/releases/download/v0.5.0/uiucprescon_build-0.5.0-py3-none-any.whl",
-    "cmake<4.0",
+    "cmake",
     "conan>=2.0"
 ]
 build-backend = "uiucprescon.build"
@@ -52,7 +52,7 @@ dev = [
     "mypy",
     "pylint"
 ]
-conan =["conan>=2.0", "cmake<4.0"]
+conan =["conan>=2.0", "cmake"]
 cibuildwheel = ["cibuildwheel"]
 package = ["delocate ; sys_platform == 'darwin'"]
 publish = ["twine"]

@@ -72,6 +72,16 @@ jobs:
           uv run --only-group conan conan install conanfile.py --build missing -of /tmp/ciwheelbuilder -pr:b=default
           rm -rf /tmp/ciwheelbuilder
 
+      - name: Build conan packages on Windows Operating Systems
+        if: ${{ contains(matrix.os, 'windows') && steps.cache.outputs.cache-hit != 'true' }}
+        shell: powershell
+        run: |
+          $vsPath = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $vsDevCmd = Join-Path $vsPath "Common7\Tools\VsDevCmd.bat"
+          & $vsDevCmd -arch=amd64; uv run --only-group conan conan profile detect --exist-ok
+          & $vsDevCmd -arch=amd64; uv run --only-group conan conan install conanfile.py --build missing -of ${env:TEMP}/ciwheelbuilder -pr:b=default -c tools.cmake.cmaketoolchain:generator=Ninja -c tools.graph:skip_test=True
+        env:
+          CONAN_USER_HOME: ${{ matrix.conan_user_home }}
       - uses: actions/github-script@v7
         id: tox-env
         with:
@@ -80,11 +90,13 @@ jobs:
               return "py${{matrix.python-version}}".replace('.','')
       - name: Run tox
         if: contains(matrix.os, 'windows')
-        shell: cmd
+        shell: powershell
         run: |
-          "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=amd64 && uv run --only-group conan conan profile detect --exist-ok
-          "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=amd64 && uv run --only-group conan conan install conanfile.py --build missing -of %TEMP%/ciwheelbuilder -pr:b=default 
-          "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=amd64 && uv run --only-group tox --with tox-uv tox -e ${{ steps.tox-env.outputs.result }}
+          git config --system core.longpaths true
+          Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name 'LongPathsEnabled' -Value 1
+          $vsPath = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $vsDevShellCmd = Join-Path $vsPath "Common7\Tools\Launch-VsDevShell.ps1"
+          & $vsDevShellCmd -Arch amd64 -SkipAutomaticLocation; uv run --only-group tox --with tox-uv tox -e ${{ steps.tox-env.outputs.result }} -v
         env:
           CONAN_USER_HOME: ${{ matrix.conan_user_home }}
           SAMPLE_IMAGES_ARCHIVE: "${{ github.workspace }}/sampledata/sample_images.tar.gz"
