@@ -4,7 +4,7 @@ requires = [
     "ninja",
     "pybind11>=2.13",
     "uiucprescon.build @ https://github.com/UIUCLibrary/uiucprescon_build/releases/download/v0.5.0/uiucprescon_build-0.5.0-py3-none-any.whl",
-    "cmake<4.0",
+    "cmake",
     "conan>=2.0"
 ]
 build-backend = "uiucprescon.build"
@@ -32,7 +32,7 @@ test = [
     "pytest",
     "pytest-bdd",
 ]
-docs = ["sphinx", "setuptools", "toml; python_version < '3.11'"]
+docs = ["sphinx; python_version>'3.12'", "setuptools", "toml; python_version < '3.11'"]
 tox = ["tox"]
 tox-uv = [
     {include-group = "tox"},
@@ -52,7 +52,7 @@ dev = [
     "mypy",
     "pylint"
 ]
-conan =["conan>=2.0", "cmake<4.0"]
+conan =["conan>=2.0", "cmake<4.0", "ninja"]
 cibuildwheel = ["cibuildwheel"]
 package = ["delocate ; sys_platform == 'darwin'"]
 publish = ["twine"]
@@ -117,8 +117,10 @@ environment-pass = ["CONAN_COMPILER_LIBCXX", "CONAN_COMPILER_VERSION", "CONAN_US
 before-all = [
     "python3 -m venv /tmp/ciwheelbuilder/py3exiv2bind/venv",
     "/tmp/ciwheelbuilder/py3exiv2bind/venv/bin/python -m pip install --disable-pip-version-check uv",
+    "mkdir -p $CONAN_HOME/profiles",
+    "cp .github/workflows/conan/macos/profile.ini $CONAN_HOME/profiles/default",
     "/tmp/ciwheelbuilder/py3exiv2bind/venv/bin/uv run --only-group conan conan profile detect --exist-ok",
-    "/tmp/ciwheelbuilder/py3exiv2bind/venv/bin/uv run --only-group conan conan install conanfile.py --build missing -pr:b=default -of /tmp/ciwheelbuilder/py3exiv2bind/tmp",
+    "/tmp/ciwheelbuilder/py3exiv2bind/venv/bin/uv run --only-group conan conan install conanfile.py --build missing -pr:b=default -of /tmp/ciwheelbuilder/py3exiv2bind/tmp -c tools.cmake.cmaketoolchain:generator=Ninja -c tools.graph:skip_test=True",
     "rm -rf /tmp/ciwheelbuilder/py3exiv2bind/tmp",
 ]
 
@@ -129,15 +131,17 @@ before-build = [
 [tool.cibuildwheel.macos.environment]
 ENVTMPDIR="/tmp/ciwheelbuilder/py3exiv2bind"
 CONAN_USER_HOME="/tmp/ciwheelbuilder/py3exiv2bind"
-CONAN_DEFAULT_PROFILE_PATH="/tmp/ciwheelbuilder/py3exiv2bind/.conan2/profiles/default"
+CONAN_HOME="/tmp/ciwheelbuilder/py3exiv2bind/.conan2"
 CONAN_BUILD_INFO_DIR="/tmp/ciwheelbuilder/py3exiv2bind/build/"
 MACOSX_DEPLOYMENT_TARGET="10.15"
 
 [tool.cibuildwheel.windows]
 before-all = [
     "pip install --disable-pip-version-check uv",
+    "mkdir %CONAN_HOME%\\profiles\\",
+    "copy .github\\workflows\\conan\\windows\\python.ini %CONAN_HOME%\\profiles\\python",
     "uv run --only-group conan conan profile detect --exist-ok",
-    "uv run --only-group conan conan install conanfile.py --build missing -pr:b=default -of build\\conan\\temp",
+    "uv run --only-group conan conan install conanfile.py --build missing -pr:h=python -of build\\conan\\temp -c tools.cmake.cmaketoolchain:generator=Ninja -c tools.graph:skip_test=True -c tools.build:skip_test=True -c tools.microsoft.msbuild:vs_version=18",
     "rmdir /S /Q build\\conan\\temp",
 ]
 before-build = [
@@ -145,7 +149,8 @@ before-build = [
 ]
 
 [tool.cibuildwheel.windows.environment]
-CONAN_USER_HOME="$TEMP/conan"
+CONAN_USER_HOME="$TEMP\\\\conan\\\\"
+CONAN_HOME="$TEMP\\\\conan\\\\.conan2\\\\"
 
 [tool.cibuildwheel.linux]
 manylinux-x86_64-image = "quay.io/pypa/manylinux_2_28"
@@ -154,8 +159,10 @@ repair-wheel-command = "auditwheel repair -w {dest_dir} {wheel}"
 before-all = [
     "cc --version", "cc -dumpfullversion -dumpversion",
     "pip3 install --disable-pip-version-check uv",
+    "mkdir -p $CONAN_HOME/profiles",
+    "cp scripts/resources/package_for_linux/conan/profile.ini $CONAN_HOME/profiles/default",
     "uv run --only-group conan conan profile detect --exist-ok",
-    "uv run --only-group conan conan install conanfile.py --build missing -of /tmp/ciwheelbuilder",
+    "uv run --only-group conan conan install conanfile.py --build missing -pr:b=default -of /tmp/ciwheelbuilder -c tools.cmake.cmaketoolchain:generator=Ninja -c tools.graph:skip_test=True",
     "rm -rf /tmp/ciwheelbuilder/py3exiv2bind/tmp",
 ]
 before-build = [
@@ -164,7 +171,7 @@ before-build = [
 
 [tool.cibuildwheel.linux.environment]
 CONAN_USER_HOME="/tmp/ciwheelbuilder/py3exiv2bind"
-CONAN_DEFAULT_PROFILE_PATH="/tmp/ciwheelbuilder/py3exiv2bind/.conan2/profiles/default"
+CONAN_HOME="/tmp/ciwheelbuilder/py3exiv2bind/.conan2"
 CONAN_BUILD_INFO_DIR="/tmp/ciwheelbuilder/py3exiv2bind/build/"
 PYTHONFAULTHANDLER="True"
 
