@@ -32,7 +32,7 @@ test = [
     "pytest",
     "pytest-bdd",
 ]
-docs = ["sphinx", "setuptools", "toml; python_version < '3.11'"]
+docs = ["sphinx; python_version>'3.12'", "setuptools", "toml; python_version < '3.11'"]
 tox = ["tox"]
 tox-uv = [
     {include-group = "tox"},
