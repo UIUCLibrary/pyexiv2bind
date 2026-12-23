@@ -780,7 +780,7 @@ pipeline {
                             filename 'ci/docker/linux/jenkins/Dockerfile'
                             label 'linux && docker && x86'
                             additionalBuildArgs '--label=purpose=ci --build-arg PIP_EXTRA_INDEX_URL --build-arg CONAN_CENTER_PROXY_V2_URL'
-                            args "--label=purpose=ci --label \"absoluteUrl=${currentBuild.absoluteUrl}\" --label \"JOB_NAME=${env.JOB_NAME}\" --label \"BUILD_NUMBER=${currentBuild.number}\" --mount source=sonar-cache-py3exiv2bind,target=/opt/sonar/.sonar/cache --mount source=python-tmp-py3exiv2bind,target=/tmp --tmpfs /venv:exec -e UV_PROJECT_ENVIRONMENT=/venv --tmpfs /.config:exec --tmpfs /.tree-sitter:exec "
+                            args "--label=purpose=ci --label \"absoluteUrl=${currentBuild.absoluteUrl}\" --label \"JOB_NAME=${env.JOB_NAME}\" --label \"BUILD_NUMBER=${currentBuild.number}\" --mount source=sonar-cache-py3exiv2bind,target=/opt/sonar/.sonar/cache --mount source=python-tmp-py3exiv2bind,target=/tmp --tmpfs /venv:exec -e UV_PROJECT_ENVIRONMENT=/venv --tmpfs /.config:exec --tmpfs /.tree-sitter:exec --tmpfs /.local/share/uv:exec"
                         }
                     }
                     environment{
@@ -789,6 +789,7 @@ pipeline {
                         UV_PYTHON_CACHE_DIR='/tmp/uvpython'
                         UV_CACHE_DIR='/tmp/uvcache'
                         UV_CONFIG_FILE=createUVConfig()
+                        UV_PYTHON='3.14'
                     }
                     stages{
                         stage('Setup Testing Environment'){
@@ -799,7 +800,7 @@ pipeline {
                                 sh(
                                      label: 'Create virtual environment',
                                      script: '''mkdir -p build/python
-                                                uv sync --group ci --no-install-project --no-managed-python
+                                                uv sync --group ci --no-install-project
                                                 mkdir -p build/temp
                                                 mkdir -p build/lib
                                                 mkdir -p build/docs
